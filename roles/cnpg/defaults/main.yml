@@ -61,6 +61,12 @@ cnpg_databases: []
 # Additional users to create via managed.roles
 # Access levels: read, write, admin (admin adds DDL privileges)
 # Each user has a list of databases with per-database access level
+#
+# Optional per user: in_roles, a list of roles the user is a member of, empty by
+# default. It renders as the managed role's `inRoles`, and the operator keeps the
+# role's memberships equal to that list: on every reconcile it revokes any other
+# membership the role holds, whoever granted it. Leave it out unless the role's
+# memberships are meant to be the operator's alone.
 # Example:
 # - name: app_user
 #   databases:
@@ -68,4 +74,6 @@ cnpg_databases: []
 #       access_level: admin
 #     - name: other_db
 #       access_level: read
+# - name: member_user
+#   in_roles: [some_group_role]
 cnpg_users: []

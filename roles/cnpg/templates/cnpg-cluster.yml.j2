@@ -62,6 +62,12 @@ spec:
         login: true
         superuser: false
         createdb: false
+{% if user.in_roles | default([]) %}
+        inRoles:
+{% for role in user.in_roles %}
+          - {{ role }}
+{% endfor %}
+{% endif %}
         passwordSecret:
           name: cnpg-user-{{ user.name | replace('_', '-') }}
 {% endfor %}
