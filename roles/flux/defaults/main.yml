@@ -37,6 +37,14 @@ flux_image_repositories: []
 # matches the CI system calling it.
 flux_image_receiver_name: "ci"
 
-# SOPS age key file on the Ansible controller
-# Default: standard SOPS age key location
-flux_sops_age_key_file: "{{ lookup('env', 'HOME') }}/.config/sops/age/keys.txt"
+# Where the controller finds the age identity Flux decrypts with, resolved in
+# sops' own order: the inline key SOPS_AGE_KEY, then this file if it exists,
+# then the command below. Each defaults from the variable sops itself reads, so
+# a controller that already decrypts with sops needs no settings here.
+# Key file on the controller: SOPS_AGE_KEY_FILE, else sops' default location.
+flux_sops_age_key_file: >-
+  {{ lookup('env', 'SOPS_AGE_KEY_FILE')
+     or lookup('env', 'HOME') ~ '/.config/sops/age/keys.txt' }}
+# Command printing the identity, for a controller that keeps none on disk.
+# Split like a shell word list and run without a shell; empty ⇒ not tried.
+flux_sops_age_key_cmd: "{{ lookup('env', 'SOPS_AGE_KEY_CMD') }}"
