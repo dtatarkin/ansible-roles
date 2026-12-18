@@ -1,5 +1,37 @@
 ---
-- name: Verify woodpecker-server deployment is ready
+# `rollout status` waits for the controller to observe the StatefulSet's spec,
+# for every replica to be ready and for the current revision to reach the update
+# revision. A server whose start-up migration runs long is not ready until it
+# ends, so the timeout has to cover the migration, and a liveness restart on top.
+- name: Wait for woodpecker-server to roll out its new revision
   ansible.builtin.command:
-    cmd: kubectl -n {{ woodpecker_namespace }} rollout status statefulset/woodpecker-server --timeout=120s
+    cmd: >-
+      kubectl -n {{ woodpecker_namespace }} rollout status statefulset/woodpecker-server
+      --timeout={{ woodpecker_server_ready_timeout }}s
   changed_when: false
+
+- name: Read woodpecker-server rollout state
+  ansible.builtin.command:
+    cmd: kubectl -n {{ woodpecker_namespace }} get statefulset/woodpecker-server -o json
+  changed_when: false
+  register: woodpecker_server_statefulset
+
+- name: Verify every woodpecker-server replica is ready on the new revision
+  vars:
+    woodpecker_server_sts: "{{ woodpecker_server_statefulset.stdout | from_json }}"
+    woodpecker_server_replicas: "{{ woodpecker_server_sts.spec.replicas | default(1) | int }}"
+    woodpecker_server_observed: "{{ woodpecker_server_sts.status.observedGeneration | default(0) | int }}"
+  ansible.builtin.assert:
+    that:
+      - woodpecker_server_observed | int == woodpecker_server_sts.metadata.generation | int
+      - woodpecker_server_sts.status.updateRevision | default('') | length > 0
+      - woodpecker_server_sts.status.currentRevision | default('') == woodpecker_server_sts.status.updateRevision
+      - woodpecker_server_sts.status.updatedReplicas | default(0) | int == woodpecker_server_replicas | int
+      - woodpecker_server_sts.status.readyReplicas | default(0) | int == woodpecker_server_replicas | int
+    fail_msg: >-
+      woodpecker-server has not finished rolling out: revision
+      {{ woodpecker_server_sts.status.currentRevision | default('none') }} of
+      {{ woodpecker_server_sts.status.updateRevision | default('none') }},
+      {{ woodpecker_server_sts.status.updatedReplicas | default(0) }} updated and
+      {{ woodpecker_server_sts.status.readyReplicas | default(0) }} ready of {{ woodpecker_server_replicas }}
+    quiet: true

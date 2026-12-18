@@ -11,9 +11,39 @@
   ansible.builtin.include_tasks: namespace.yml
   when: woodpecker_state == 'present'
 
+# The helm controller keeps one Job name per HelmChart and replaces the Job when
+# the chart's spec changes. Until it does, the previous run's completed Job is
+# still there, so a wait on the name alone passes before the new release is
+# applied. Its UID before the deploy tells the new Job from the old one.
+- name: Read the current Helm install job
+  ansible.builtin.command:
+    cmd: >-
+      kubectl -n kube-system get job/helm-install-woodpecker
+      --ignore-not-found -o jsonpath={.metadata.uid}
+  changed_when: false
+  register: woodpecker_helm_job_previous
+  when: woodpecker_state == 'present' and not ansible_check_mode
+
 - name: Deploy woodpecker
   ansible.builtin.include_tasks: deploy.yml
   when: woodpecker_state == 'present'
+
+- name: Wait for the helm controller to start a Helm install job for the new HelmChart
+  ansible.builtin.command:
+    cmd: >-
+      kubectl -n kube-system get job/helm-install-woodpecker
+      --ignore-not-found -o jsonpath={.metadata.uid}
+  changed_when: false
+  register: woodpecker_helm_job_current
+  until: >-
+    woodpecker_helm_job_current.stdout | length > 0
+    and woodpecker_helm_job_current.stdout != woodpecker_helm_job_previous.stdout
+  retries: "{{ ((woodpecker_helm_job_start_timeout | int) / 5) | round(0, 'ceil') | int }}"
+  delay: 5
+  when:
+    - woodpecker_state == 'present'
+    - not ansible_check_mode
+    - woodpecker_helmchart_manifest is changed
 
 - name: Wait for Helm install job to complete
   ansible.builtin.command:
@@ -23,11 +53,11 @@
   delay: 15
   register: woodpecker_helm_job
   until: woodpecker_helm_job.rc == 0
-  when: woodpecker_state == 'present'
+  when: woodpecker_state == 'present' and not ansible_check_mode
 
 - name: Verify woodpecker
   ansible.builtin.include_tasks: verify.yml
-  when: woodpecker_state == 'present'
+  when: woodpecker_state == 'present' and not ansible_check_mode
 
 - name: Deploy woodpecker agent
   ansible.builtin.include_tasks: agent.yml

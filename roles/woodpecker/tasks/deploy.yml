@@ -27,3 +27,4 @@
     dest: /var/lib/rancher/k3s/server/manifests/woodpecker-helmchart.yml
     mode: "0600"
   diff: false
+  register: woodpecker_helmchart_manifest
