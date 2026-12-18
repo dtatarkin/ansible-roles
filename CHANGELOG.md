@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- woodpecker: `woodpecker_extra_environment`, a mapping of extra variables for the
+  server's `WOODPECKER_ENVIRONMENT`, which every pipeline sees. Its entries are appended
+  after the Flux webhook pair as `,NAME:value`; names and values must contain neither
+  `,` nor `:`. It defaults to `{}`, which renders the variable as before.
 - woodpecker: the play waits for the new server revision before it starts the agent.
   When the HelmChart manifest changes, it waits for the helm controller to replace the
   previous run's Helm install job, by its UID, before waiting for the job to complete,

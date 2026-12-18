@@ -57,6 +57,12 @@ woodpecker_admin: "dtatarkin"
 # Flux webhook URL for image update notifications (set after Flux receiver is deployed)
 woodpecker_flux_webhook_url: ""
 
+# Extra variables for the server's WOODPECKER_ENVIRONMENT, which every pipeline
+# sees. Its entries are appended, in order, after the Flux webhook pair, as
+# `,NAME:value`. The list is comma- and colon-separated, so neither names nor
+# values may contain `,` or `:`. Example: {MY_DEFAULT: "on"}
+woodpecker_extra_environment: {}
+
 # Docker registry hostname for CI image pulls
 woodpecker_docker_registry_host: ""
 
