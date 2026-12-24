@@ -54,6 +54,10 @@ woodpecker_open_registration: false
 # Comma-separated list of GitHub usernames with admin privileges
 woodpecker_admin: "dtatarkin"
 
+# Inject FLUX_WEBHOOK_TOKEN and FLUX_WEBHOOK_URL globally into WOODPECKER_ENVIRONMENT.
+# Set to false once all pipelines consume event-scoped Woodpecker secrets via from_secret.
+woodpecker_flux_webhook_global_env_enabled: true
+
 # Flux webhook URL for image update notifications (set after Flux receiver is deployed)
 woodpecker_flux_webhook_url: ""
 
